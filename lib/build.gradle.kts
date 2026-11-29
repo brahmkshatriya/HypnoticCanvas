@@ -1,7 +1,9 @@
 @file:OptIn(ExperimentalKotlinGradlePluginApi::class, ExperimentalWasmDsl::class)
+
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.plugin.KotlinHierarchyTemplate
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -14,7 +16,7 @@ plugins {
 }
 
 group = "com.mikepenz.hypnoticcanvas"
-version = "1.0.7"
+version = "1.0.8"
 
 kotlin {
     applyHierarchyTemplate(KotlinHierarchyTemplate.default) {
@@ -30,7 +32,10 @@ kotlin {
 
     android {
         namespace = "com.mikepenz.hypnoticcanvas"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            val (major, minor) = libs.versions.android.compileSdk.get().split('.').map(String::toInt)
+            version = release(major) { minorApiLevel = minor }
+        }
     }
     wasmJs {
         outputModuleName = "library"
@@ -46,6 +51,20 @@ kotlin {
     jvm()
     desktopNative()
 
+    targets.matching {
+        it.platformType in setOf(
+            KotlinPlatformType.jvm,
+            KotlinPlatformType.js,
+            KotlinPlatformType.wasm,
+            KotlinPlatformType.native,
+        )
+    }.configureEach {
+        compilations.named("main") {
+            // Compose's shader conversions are available in the target binaries.
+            defaultSourceSet.kotlin.srcDir("src/skiaInterop/kotlin")
+        }
+    }
+
     sourceSets {
         commonMain.dependencies {
             api(libs.compose.ui)
@@ -54,21 +73,6 @@ kotlin {
         named("skiaMain") {
             dependencies {
                 implementation(libs.skiko)
-            }
-        }
-        listOf(
-            "jvmMain",
-            "jsMain",
-            "wasmJsMain",
-            "iosArm64Main",
-            "linuxX64Main",
-            "linuxArm64Main",
-            "mingwX64Main",
-            "macosX64Main",
-            "macosArm64Main",
-        ).forEach { sourceSetName ->
-            named(sourceSetName) {
-                kotlin.srcDir("src/skiaTargetMain/kotlin")
             }
         }
         desktopNativeMain.dependencies {
@@ -83,7 +87,7 @@ mavenPublishing {
     publishToMavenCentral()
     if (
         providers.gradleProperty("signingInMemoryKey").isPresent ||
-            providers.gradleProperty("signing.secretKeyRingFile").isPresent
+        providers.gradleProperty("signing.secretKeyRingFile").isPresent
     ) {
         signAllPublications()
     }

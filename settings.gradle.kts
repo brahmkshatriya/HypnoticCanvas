@@ -1,5 +1,10 @@
 pluginManagement {
     repositories {
+        if (providers.gradleProperty("useLocalNativeStack").orNull == "true") {
+            mavenLocal {
+                content { includeGroup("dev.brahmkshatriya.compose") }
+            }
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -15,6 +20,9 @@ dependencyResolutionManagement {
         mavenLocal {
             content {
                 includeGroup("com.materialkolor")
+                if (providers.gradleProperty("useLocalNativeStack").orNull == "true") {
+                    includeGroupByRegex("""dev\.brahmkshatriya\.(androidx|compose)(\..+)?""")
+                }
             }
         }
         google()

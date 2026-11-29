@@ -3,11 +3,13 @@ package com.mikepenz.hypnoticcanvas
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shader as ComposeShader
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.asComposeShader
-import androidx.compose.ui.graphics.skiaShader
 import com.mikepenz.hypnoticcanvas.shaders.Shader
 import org.jetbrains.skia.RuntimeShaderBuilder
+import org.jetbrains.skia.Shader as SkiaShader
 
+internal expect fun SkiaShader.toComposeShader(): ComposeShader
+
+internal expect fun ComposeShader.toSkiaShader(): SkiaShader
 
 class NonAndroidRuntimeEffect(shader: Shader) : RuntimeEffect {
     private val compositeRuntimeEffect = org.jetbrains.skia.RuntimeEffect.makeForShader(shader.sksl)
@@ -33,7 +35,7 @@ class NonAndroidRuntimeEffect(shader: Shader) : RuntimeEffect {
     }
 
     override fun setShaderUniform(name: String, shader: ComposeShader) {
-        compositeShaderBuilder.child(name, shader.skiaShader)
+        compositeShaderBuilder.child(name, shader.toSkiaShader())
     }
 
     override fun update(shader: Shader, time: Float, width: Float, height: Float) {
@@ -42,10 +44,8 @@ class NonAndroidRuntimeEffect(shader: Shader) : RuntimeEffect {
     }
 
     override fun build(): Brush {
-        return ShaderBrush(compositeShaderBuilder.makeShader().asComposeShader())
+        return ShaderBrush(compositeShaderBuilder.makeShader().toComposeShader())
     }
 }
 
-internal actual fun buildEffect(shader: Shader): RuntimeEffect {
-    return NonAndroidRuntimeEffect(shader)
-}
+internal actual fun buildEffect(shader: Shader): RuntimeEffect = NonAndroidRuntimeEffect(shader)
